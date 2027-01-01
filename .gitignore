@@ -1,0 +1,10 @@
+# Build outputs
+*.exe
+*.o
+*.a
+*.zip
+build/
+cdp-profile-*/
+mockrig.log
+# Local logs/data
+*.adi

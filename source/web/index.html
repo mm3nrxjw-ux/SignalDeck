@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignalDeck — Digital Modes Suite</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="36" height="36">
+          <defs>
+            <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#35e0f0"/><stop offset="1" stop-color="#4f8cff"/>
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="38" height="38" rx="11" fill="#0b1622" stroke="#24435c"/>
+          <path d="M6 21 L10 21 L13 12 L17 29 L21 16 L24 24 L27 19 L31 19 L34 21" fill="none" stroke="url(#bg1)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="31" cy="12" r="2.1" fill="#ffb454"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">SIGNAL<span>DECK</span></div>
+        <div class="brand-sub">HF / VHF DIGITAL MODES SUITE</div>
+      </div>
+    </div>
+
+    <div class="top-clock">
+      <div class="clock-label">UTC</div>
+      <div class="clock-time" id="utcClock">00:00:00</div>
+      <div class="clock-date" id="utcDate">—</div>
+    </div>
+
+    <div class="top-dial">
+      <label for="dialInput" class="clock-label">DIAL FREQUENCY</label>
+      <div class="dial-row">
+        <input id="dialInput" type="number" step="0.001" min="0.1" max="1300" value="14.074" aria-label="Dial frequency in MHz">
+        <span class="dial-unit">MHz</span>
+      </div>
+      <div class="dial-mode" id="dialBand">20m · USB</div>
+    </div>
+
+    <div class="top-preset">
+      <label for="bandPreset" class="clock-label">BAND PRESET</label>
+      <select id="bandPreset" aria-label="Band and mode preset"></select>
+    </div>
+
+    <div class="top-actions">
+      <button class="arm-btn" id="btnArmTx" type="button" title="Arm or disarm transmission">ARM TX</button>
+      <div class="tx-pill" id="txPill"><span class="led"></span><span id="txPillText">RECEIVE</span></div>
+      <div class="conn-pill" id="connPill"><span class="led"></span><span id="connText">CONNECTING</span></div>
+      <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <nav id="modeNav" class="mode-nav" aria-label="Digital modes"></nav>
+    <div class="side-card">
+      <div class="side-card-title">STATION</div>
+      <div class="side-station"><span id="sideCall">MM3NR</span><span class="sep">/</span><span id="sideGrid">IO86</span></div>
+      <div class="side-field">
+        <label for="selInput">Audio input</label>
+        <select id="selInput"></select>
+      </div>
+      <div class="side-field">
+        <label for="selOutput">Audio output</label>
+        <select id="selOutput"></select>
+      </div>
+      <div class="side-field">
+        <label for="rngNoise">Loopback noise <span id="noiseVal">0%</span></label>
+        <input id="rngNoise" type="range" min="0" max="40" value="0">
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="mode-header">
+      <div class="mode-heading">
+        <h1 id="modeTitle">FT8</h1>
+        <p id="modeDesc">15-second weak-signal mode · 8-FSK · 6.25 baud</p>
+      </div>
+      <div class="mode-badges" id="modeBadges"></div>
+      <div class="header-actions">
+        <button class="btn ghost" id="btnWav" title="Decode an audio WAV file in the current mode">Decode WAV</button>
+        <input type="file" id="fileWav" accept=".wav,audio/wav,audio/x-wav" hidden>
+        <button class="btn ghost" id="btnSelftest" title="Run an in-memory loopback self-test">Loopback test</button>
+        <button class="btn ghost" id="btnClearLog" title="Clear the current mode's log">Clear</button>
+      </div>
+    </div>
+
+    <section class="rig-bar" id="rigBar" aria-label="Rig control and TX status">
+      <span class="rig-dot" id="rigDot"></span>
+      <span class="rig-name" id="rigName">Rig control off</span>
+      <span class="rig-freq" id="rigFreq">—</span>
+      <span class="rig-mode" id="rigMode">—</span>
+      <span class="rig-badge" id="rigSplitBadge" hidden>SPLIT</span>
+      <span class="rig-badge tx" id="rigPttBadge" hidden>PTT</span>
+      <div class="rig-meters">
+        <span>RX <b id="rigInDb">—</b></span>
+        <span>OUT <b id="rigOutDb">—</b></span>
+        <span>PWR <b id="rigPower">—</b></span>
+        <span>SWR <b id="rigSwr">—</b></span>
+        <span>ALC <b id="rigAlc">—</b></span>
+      </div>
+      <button class="btn ghost small rec-btn" id="btnRecToggle" type="button" title="Start or stop RX recording">● REC</button>
+      <button class="btn ghost small" id="btnAudioTools" type="button" title="Audio engine, filters, recorder and dual watch">Audio</button>
+      <button class="btn ghost small" id="btnVoxGuide" type="button">VOX guide</button>
+    </section>
+
+    <section class="wf-panel" aria-label="Audio spectrum waterfall">
+      <div class="wf-head">
+        <span class="wf-title">AUDIO WATERFALL</span>
+        <div class="wf-controls">
+          <label class="wf-ctl">SPAN
+            <select id="wfSpan" aria-label="Spectrum span">
+              <option value="1000">1 kHz</option>
+              <option value="2000">2 kHz</option>
+              <option value="3000" selected>3 kHz</option>
+              <option value="4000">4 kHz</option>
+              <option value="6000">6 kHz</option>
+              <option value="8000">8 kHz</option>
+            </select>
+          </label>
+          <label class="wf-ctl">FFT
+            <select id="wfFft" aria-label="FFT size">
+              <option value="512">512</option>
+              <option value="1024" selected>1024</option>
+              <option value="2048">2048</option>
+              <option value="4096">4096</option>
+            </select>
+          </label>
+          <label class="wf-ctl">AVG
+            <select id="wfAvg" aria-label="Spectrum averaging">
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+              <option value="4">4</option>
+              <option value="8">8</option>
+              <option value="16">16</option>
+            </select>
+          </label>
+          <label class="wf-ctl">MAP
+            <select id="wfMap" aria-label="Waterfall colour map">
+              <option value="heat" selected>Heat</option>
+              <option value="inferno">Inferno</option>
+              <option value="viridis">Viridis</option>
+              <option value="green">Green</option>
+              <option value="mono">Mono</option>
+            </select>
+          </label>
+          <label class="wf-ctl">ZOOM
+            <select id="wfZoom" aria-label="Waterfall zoom">
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+              <option value="8">8×</option>
+            </select>
+          </label>
+          <label class="wf-ctl wf-check"><input type="checkbox" id="wfPeaks" checked> PEAKS</label>
+          <button class="btn ghost small" id="wfPause" type="button">Pause</button>
+          <span class="s-meter" id="sMeter">S —</span>
+        </div>
+      </div>
+      <div class="wf-wrap">
+        <canvas id="waterfall"></canvas>
+        <div class="wf-empty" id="wfEmpty">Waiting for audio…</div>
+      </div>
+    </section>
+
+    <div class="panels">
+
+      <!-- FT8 / FT4 -->
+      <section class="mode-panel" id="panel-ft8">
+        <div class="ftx-left">
+          <div class="panel-card feed-card">
+            <div class="panel-card-head">
+              <span class="panel-title" id="ftxFeedTitle">DECODED MESSAGES</span>
+              <span class="panel-sub" id="ftxFeedCount">0 decodes</span>
+            </div>
+            <div class="feed" id="ftxFeed">
+              <div class="empty-state">
+                <div class="empty-icon">≈</div>
+                <div>No decodes yet</div>
+                <small>Use the internal loopback or select a radio audio input, then click <b>Loopback test</b> to verify the modem instantly.</small>
+              </div>
+            </div>
+          </div>
+          <div class="panel-card band-card">
+            <div class="panel-card-head">
+              <span class="panel-title">WHO'S ON THE BAND</span>
+              <span class="panel-sub" id="bandSub">0 stations</span>
+            </div>
+            <div class="band-table-wrap">
+              <table class="band-table">
+                <thead><tr><th>DXCC</th><th>Grid</th><th>Stations</th><th>Best</th><th>UTC</th></tr></thead>
+                <tbody id="bandBody"><tr><td colspan="5" class="band-empty">No decodes yet — band activity appears here after the first slot.</td></tr></tbody>
+              </table>
+            </div>
+            <div class="band-slots" id="bandSlots">Slot history: —</div>
+          </div>
+        </div>
+        <div class="panel-card tx-card ftx-tx-card">
+          <div class="panel-card-head">
+            <span class="panel-title">FT8 / FT4 QSO</span>
+            <span class="slot-chip" id="ftxSlotChip">—</span>
+          </div>
+          <div class="qso-panel" id="qsoPanel">
+            <div class="qso-head">
+              <div>
+                <div class="qso-state" id="qsoState">No QSO in progress</div>
+                <div class="qso-sub" id="qsoSub">Select a CQ row or call CQ to start</div>
+              </div>
+              <span class="qso-badge" id="qsoBadge">IDLE</span>
+            </div>
+            <div class="qso-progress" id="qsoProgress">
+              <div class="qso-step" data-step="1">CQ</div>
+              <div class="qso-step" data-step="2">Grid</div>
+              <div class="qso-step" data-step="3">Report</div>
+              <div class="qso-step" data-step="4">R-Report</div>
+              <div class="qso-step" data-step="5">RR73</div>
+              <div class="qso-step" data-step="6">73</div>
+            </div>
+            <div class="qso-station" id="qsoStation" hidden>
+              <div class="qso-station-main"><b id="qsoTheirCall">—</b><span id="qsoTheirGrid"></span><span id="qsoTheirBadges"></span></div>
+              <div class="qso-station-sub" id="qsoTheirInfo">—</div>
+            </div>
+            <div class="qso-actions">
+              <button class="btn primary small" id="qsoCallCq" type="button">Call CQ</button>
+              <button class="btn ghost small" id="qsoAnswerCq" type="button">Answer CQ</button>
+              <button class="btn danger small" id="qsoStop" type="button">Stop QSO</button>
+              <a class="btn ghost small" id="qsoAdifLink" href="/api/adif" download="signaldeck_qso.adi">Download ADIF</a>
+            </div>
+            <div class="qso-next" id="qsoNext">Next: —</div>
+            <div class="qso-pending" id="qsoPending" hidden>
+              <span id="qsoPendingMsg">—</span>
+              <button class="btn primary small" id="qsoApprove" type="button">Approve &amp; send</button>
+            </div>
+            <div class="qso-auto">
+              <label class="switch-line"><input type="checkbox" id="qsoAuto"><span>Auto-sequencer</span></label>
+              <label class="switch-line"><input type="checkbox" id="qsoReview" checked><span>Review before TX</span></label>
+              <label class="switch-line"><input type="checkbox" id="qsoStop73" checked><span>Stop on 73</span></label>
+              <label class="qso-mini">Retries <input id="qsoRetry" type="number" min="1" max="10" value="4"></label>
+              <label class="qso-mini">Report <input id="qsoReport" type="number" min="-24" max="24" value="-10"></label>
+            </div>
+            <div class="qso-meta" id="qsoMeta">Log: 0 QSOs · 0 calls · 0 grids · 0 countries</div>
+            <div class="qso-error" id="qsoError" hidden></div>
+          </div>
+
+          <div class="panel-card-head ftx-tx-head">
+            <span class="panel-title">TRANSMIT</span>
+          </div>
+          <div class="slot-meter"><div class="slot-fill" id="ftxSlotFill"></div></div>
+          <div class="slot-text" id="ftxSlotText">Next slot: —</div>
+
+          <div class="form-row two">
+            <div class="field">
+              <label for="ftxCall">My callsign</label>
+              <input id="ftxCall" type="text" value="MM3NR" maxlength="12" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="ftxGrid">Grid square</label>
+              <input id="ftxGrid" type="text" value="IO86" maxlength="6" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <label for="ftxFreq">TX audio offset (Hz)</label>
+            <div class="range-line">
+              <input id="ftxFreq" type="number" min="200" max="2800" step="10" value="1000">
+              <span class="hint">200–2800 Hz</span>
+            </div>
+          </div>
+
+          <div class="preset-row" id="ftxPresets">
+            <button class="preset" data-preset="cq">CQ</button>
+            <button class="preset" data-preset="reply">Reply</button>
+            <button class="preset" data-preset="report">R+report</button>
+            <button class="preset" data-preset="rr73">RR73</button>
+            <button class="preset" data-preset="73">73</button>
+            <button class="preset" data-preset="free">Free text</button>
+          </div>
+          <div class="field">
+            <label for="ftxMessage">Message</label>
+            <input id="ftxMessage" type="text" value="CQ MM3NR IO86" maxlength="35" autocomplete="off" spellcheck="false">
+            <div class="hint" id="ftxHint">Standard FT8 messages: CQ, callsign + report, RR73, 73, or up to 13 free-text characters.</div>
+          </div>
+          <div class="tx-buttons">
+            <button class="btn primary" id="ftxTxBtn"><span class="btn-dot"></span>Transmit</button>
+            <button class="btn danger" id="ftxAbortBtn">Abort</button>
+          </div>
+
+          <details class="ftx-details" id="ftxTuningBox">
+            <summary>Decode tuning &amp; re-decode</summary>
+            <div class="form-row three">
+              <div class="field"><label for="ftxIter">LDPC iterations</label><input id="ftxIter" type="number" min="5" max="60" step="1" value="25"></div>
+              <div class="field"><label for="ftxCands">Candidates</label><input id="ftxCands" type="number" min="20" max="300" step="10" value="140"></div>
+              <div class="field"><label for="ftxMinScore">Min score</label><input id="ftxMinScore" type="number" min="0" max="50" step="1" value="10"></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn ghost small" id="ftxApplyTuning" type="button">Apply tuning</button>
+              <button class="btn ghost small" id="ftxRedecode" type="button">Re-decode last slot</button>
+              <span class="hint" id="ftxTuningInfo">Higher iterations/candidates can find weaker signals but take longer.</span>
+            </div>
+          </details>
+
+          <details class="ftx-details" id="ftxContestBox">
+            <summary>Contest helpers &amp; validator</summary>
+            <div class="form-row two">
+              <div class="field"><label for="ftxContest">Contest mode</label>
+                <select id="ftxContest">
+                  <option value="none" selected>None — standard QSO</option>
+                  <option value="test">CQ TEST</option>
+                  <option value="fd">ARRL Field Day</option>
+                  <option value="ru">ARRL RTTY Roundup</option>
+                </select>
+              </div>
+              <div class="field"><label for="ftxExchange">My contest exchange</label>
+                <input id="ftxExchange" type="text" maxlength="24" placeholder="e.g. 1A EMA or 579 MA" autocomplete="off">
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn ghost small" id="ftxTplCq" type="button">CQ template</button>
+              <button class="btn ghost small" id="ftxTplExchange" type="button">Exchange template</button>
+              <button class="btn ghost small" id="ftxTplR" type="button">R-exchange template</button>
+              <button class="btn ghost small" id="ftxTplFree" type="button">Free-text 13</button>
+            </div>
+            <div class="validator" id="ftxValidator">Type a message to validate tokens.</div>
+            <div class="note-box" style="margin-top:6px">CQ TEST/FD/RU and standard reports encode normally. Full multi-field ARRL Field Day / RTTY Roundup exchanges are explained by the validator; the bundled ft8_lib encoder does not encode those contest message types, so use a 13-character free-text helper if you need a contest exchange on the air.</div>
+          </details>
+        </div>
+      </section>
+
+      <!-- WSPR -->
+      <section class="mode-panel" id="panel-wspr">
+        <div class="panel-card feed-card">
+          <div class="panel-card-head">
+            <span class="panel-title">WSPR SPOTS</span>
+            <span class="panel-sub" id="wsprFeedCount">0 spots</span>
+          </div>
+          <div class="feed" id="wsprFeed">
+            <div class="empty-state">
+              <div class="empty-icon">◉</div>
+              <div>No WSPR spots yet</div>
+              <small>WSPR uses 2-minute slots. The 110.6 s signal starts 2 s into each even UTC minute. Click <b>Loopback test</b> for an instant decode.</small>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card tx-card">
+          <div class="panel-card-head">
+            <span class="panel-title">WSPR BEACON</span>
+            <span class="slot-chip" id="wsprSlotChip">—</span>
+          </div>
+          <div class="slot-meter"><div class="slot-fill" id="wsprSlotFill"></div></div>
+          <div class="slot-text" id="wsprSlotText">Next even minute: —</div>
+          <div class="form-row two">
+            <div class="field">
+              <label for="wsprCall">Callsign</label>
+              <input id="wsprCall" type="text" value="MM3NR" maxlength="6" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="wsprGrid">Locator</label>
+              <input id="wsprGrid" type="text" value="IO86" maxlength="4" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <label for="wsprDbm">Transmit power</label>
+            <select id="wsprDbm"></select>
+          </div>
+          <div class="tx-buttons">
+            <button class="btn primary" id="wsprTxBtn"><span class="btn-dot"></span>Transmit WSPR</button>
+            <button class="btn danger" id="wsprAbortBtn">Abort</button>
+          </div>
+          <div class="note-box">WSPR slots align to even UTC minutes. The full 120 s slot is queued; the 4-FSK signal is centred at 1500 Hz audio with 1.4648 Hz tone spacing.</div>
+        </div>
+      </section>
+
+      <!-- RTTY -->
+      <section class="mode-panel" id="panel-rtty">
+        <div class="panel-card feed-card">
+          <div class="panel-card-head">
+            <span class="panel-title">RTTY TERMINAL</span>
+            <span class="panel-sub">ITA2 · 5-bit Baudot · FSK</span>
+          </div>
+          <div class="terminal" id="rttyTerm"></div>
+          <div class="composer">
+            <input id="rttyInput" type="text" placeholder="Type a message and press Enter…" autocomplete="off" spellcheck="false">
+            <button class="btn primary" id="rttySend">Send</button>
+          </div>
+          <div class="macro-row">
+            <button class="macro rtty-macro" data-text="CQ CQ CQ DE {CALL} {CALL} K">CQ</button>
+            <button class="macro rtty-macro" data-text="DE {CALL} QSL?" >QSL?</button>
+            <button class="macro rtty-macro" data-text="RST 599 599 TU 73 DE {CALL} SK">73</button>
+          </div>
+        </div>
+        <div class="panel-card settings-card">
+          <div class="panel-card-head"><span class="panel-title">RTTY SETTINGS</span></div>
+          <div class="form-row two">
+            <div class="field"><label for="rttyBaud">Baud</label>
+              <select id="rttyBaud"><option value="45.45" selected>45.45</option><option value="50">50</option><option value="75">75</option></select></div>
+            <div class="field"><label for="rttyShift">Shift (Hz)</label>
+              <select id="rttyShift"><option value="170" selected>170</option><option value="850">850</option></select></div>
+          </div>
+          <div class="form-row two">
+            <div class="field"><label for="rttyMark">Mark tone (Hz)</label>
+              <input id="rttyMark" type="number" value="2125" min="1000" max="2800" step="25"></div>
+            <div class="field"><label for="rttyReverse">Reverse</label>
+              <label class="switch-line"><input id="rttyReverse" type="checkbox"><span>Swap mark / space</span></label></div>
+          </div>
+          <div class="note-box">Space tone = mark + shift. Standard 45.45 baud / 170 Hz shift uses mark 2125 Hz, space 2295 Hz. Click any decoded row or use <b>Decode WAV</b> for off-air recordings.</div>
+        </div>
+      </section>
+
+      <!-- CW -->
+      <section class="mode-panel" id="panel-cw">
+        <div class="panel-card feed-card">
+          <div class="panel-card-head">
+            <span class="panel-title">CW / CE TERMINAL</span>
+            <span class="panel-sub">Morse keying · adaptive speed</span>
+          </div>
+          <div class="terminal" id="cwTerm"></div>
+          <div class="composer">
+            <input id="cwInput" type="text" placeholder="Type text to key in Morse…" autocomplete="off" spellcheck="false">
+            <button class="btn primary" id="cwSend">Send</button>
+          </div>
+          <div class="macro-row">
+            <button class="macro cw-macro" data-text="CQ CQ CQ DE {CALL} {CALL} K">CQ</button>
+            <button class="macro cw-macro" data-text="DE {CALL} RST 599 599 TU 73">73</button>
+            <button class="macro cw-macro" data-text="QTH {GRID} NAME JASON">QTH</button>
+          </div>
+        </div>
+        <div class="panel-card settings-card">
+          <div class="panel-card-head"><span class="panel-title">CW SETTINGS</span></div>
+          <div class="form-row two">
+            <div class="field"><label for="cwWpm">Speed (WPM)</label>
+              <input id="cwWpm" type="number" value="25" min="5" max="45" step="1"></div>
+            <div class="field"><label for="cwTone">Sidetone (Hz)</label>
+              <input id="cwTone" type="number" value="700" min="300" max="1500" step="10"></div>
+          </div>
+          <div class="note-box">The decoder uses a narrow tone detector and adapts its dot length to the received speed. The requested CE/CW keying mode is handled here as Morse CW.</div>
+        </div>
+      </section>
+
+      <!-- PSK31 -->
+      <section class="mode-panel" id="panel-psk31">
+        <div class="panel-card feed-card">
+          <div class="panel-card-head">
+            <span class="panel-title">PSK31 TERMINAL</span>
+            <span class="panel-sub">31.25 baud · DBPSK · varicode</span>
+          </div>
+          <div class="terminal" id="pskTerm"></div>
+          <div class="composer">
+            <input id="pskInput" type="text" placeholder="Type a PSK31 message…" autocomplete="off" spellcheck="false">
+            <button class="btn primary" id="pskSend">Send</button>
+          </div>
+          <div class="macro-row">
+            <button class="macro psk-macro" data-text="CQ CQ CQ DE {CALL} {CALL} PSE K">CQ</button>
+            <button class="macro psk-macro" data-text="DE {CALL} UR RST 599 599 NAME JASON QTH {GRID}">RST</button>
+            <button class="macro psk-macro" data-text="TNX QSO 73 ES GL DE {CALL} SK">73</button>
+          </div>
+        </div>
+        <div class="panel-card settings-card">
+          <div class="panel-card-head"><span class="panel-title">PSK31 SETTINGS</span></div>
+          <div class="field"><label for="pskTone">Carrier audio tone (Hz)</label>
+            <input id="pskTone" type="number" value="1000" min="400" max="2200" step="25"></div>
+          <div class="note-box">Differential BPSK with cosine-shaped phase transitions and full ASCII varicode. Live RX decodes when the transmission ends; <b>Loopback test</b> verifies the modem instantly.</div>
+        </div>
+      </section>
+
+      <!-- SSTV -->
+      <section class="mode-panel" id="panel-sstv">
+        <div class="panel-card sstv-card">
+          <div class="panel-card-head">
+            <span class="panel-title">SSTV PICTURE</span>
+            <span class="panel-sub" id="sstvStatus">No image yet</span>
+          </div>
+          <div class="sstv-stage">
+            <canvas id="sstvCanvas" width="320" height="256"></canvas>
+            <div class="sstv-empty" id="sstvEmpty">
+              <div class="sstv-empty-icon">▣</div>
+              <div>No SSTV image yet</div>
+              <small>Upload a picture and transmit it, or click <b>Loopback test</b> to encode and decode a colour-bar test card.</small>
+            </div>
+            <div class="sstv-progress"><div class="slot-fill" id="sstvProgFill"></div></div>
+          </div>
+          <div class="sstv-controls">
+            <div class="field"><label for="sstvMode">Mode</label>
+              <select id="sstvMode">
+                <option value="martin_m1" selected>Martin M1 · 320×256 · ~114 s</option>
+                <option value="martin_m2">Martin M2 · 160×256 · ~58 s</option>
+                <option value="scottie_s1">Scottie S1 · 320×256 · ~109 s</option>
+                <option value="scottie_s2">Scottie S2 · 320×256 · ~70 s</option>
+                <option value="robot_36">Robot 36 · 320×240 · ~36 s</option>
+              </select>
+            </div>
+            <div class="sstv-btn-row">
+              <button class="btn primary" id="btnSstvTx">Transmit image</button>
+              <button class="btn ghost" id="btnSstvTest">Test pattern</button>
+              <button class="btn ghost" id="btnSstvSave">Save PNG</button>
+              <button class="btn ghost" id="btnSstvPick">Choose image…</button>
+              <input type="file" id="sstvFile" accept="image/*" hidden>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card feed-card">
+          <div class="panel-card-head">
+            <span class="panel-title">SSTV LOG</span>
+            <span class="panel-sub">VIS · FM subcarrier · 1500–2300 Hz</span>
+          </div>
+          <div class="feed compact" id="sstvLog"></div>
+          <div class="note-box">Audio is FM-demodulated with a Hilbert transform. The decoder recognises VIS headers and supports Martin M1/M2, Scottie S1/S2 and Robot 36 colour. Use <b>Decode WAV</b> for recordings.</div>
+        </div>
+      </section>
+
+      <!-- AX.25 -->
+      <section class="mode-panel" id="panel-ax25">
+        <div class="panel-card feed-card">
+          <div class="panel-card-head">
+            <span class="panel-title">PACKET MONITOR</span>
+            <span class="panel-sub">AX.25 v2.2 UI · HDLC · Bell 202 1200 AFSK</span>
+          </div>
+          <div class="feed" id="ax25Feed">
+            <div class="empty-state">
+              <div class="empty-icon">⇄</div>
+              <div>No packets yet</div>
+              <small>Send a UI frame below or connect APRS software to the built-in KISS TNC on TCP port 8001.</small>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card tx-card">
+          <div class="panel-card-head"><span class="panel-title">APRS / AX.25 FRAME</span></div>
+          <div class="form-row three">
+            <div class="field"><label for="axSrc">Source</label><input id="axSrc" type="text" value="MM3NR" maxlength="6"></div>
+            <div class="field"><label for="axSrcSsid">SSID</label><input id="axSrcSsid" type="number" value="9" min="0" max="15"></div>
+            <div class="field"><label for="axDst">Destination</label><input id="axDst" type="text" value="APRS" maxlength="6"></div>
+          </div>
+          <div class="form-row two">
+            <div class="field"><label for="axDstSsid">Dest SSID</label><input id="axDstSsid" type="number" value="0" min="0" max="15"></div>
+            <div class="field"><label for="axDigis">Digipeater path</label><input id="axDigis" type="text" value="WIDE1-1" placeholder="WIDE1-1,WIDE2-1"></div>
+          </div>
+          <div class="field"><label for="axInfo">Information field</label>
+            <input id="axInfo" type="text" value=">SignalDeck APRS test" maxlength="200" autocomplete="off"></div>
+          <div class="tx-buttons">
+            <button class="btn primary" id="btnAxSend">Send packet</button>
+          </div>
+          <div class="kiss-card">
+            <div class="kiss-head"><span class="led" id="kissLed"></span> KISS TNC <span class="kiss-port" id="kissPort">127.0.0.1:8001</span></div>
+            <div class="kiss-stats">
+              <span>Clients <b id="kissClients">0</b></span>
+              <span>RX <b id="kissRx">0</b></span>
+              <span>TX <b id="kissTx">0</b></span>
+            </div>
+            <div class="hint">Point APRSIS32, Xastir or Direwolf-compatible software at this host and port as a KISS TNC. Incoming audio packets are forwarded to all connected clients.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FreeDV -->
+      <section class="mode-panel" id="panel-freedv">
+        <div class="panel-card fdv-card">
+          <div class="panel-card-head">
+            <span class="panel-title">FREEDV DIGITAL VOICE</span>
+            <span class="panel-sub">Codec2 speech · open HF digital voice</span>
+          </div>
+          <div class="fdv-grid">
+            <div class="fdv-left">
+              <div class="field"><label for="fdvMode">Voice mode</label>
+                <select id="fdvMode">
+                  <option value="1600" selected>FreeDV 1600 · classic robust</option>
+                  <option value="700D">FreeDV 700D · weak signal OFDM</option>
+                  <option value="700C">FreeDV 700C · weak signal</option>
+                  <option value="800xa">FreeDV 800XA · VHF FM</option>
+                </select>
+              </div>
+              <div class="ptt-row">
+                <button class="ptt-btn" id="btnFdvPtt"><span class="ptt-ring"></span><span class="ptt-label">PTT</span></button>
+                <div class="ptt-actions">
+                  <button class="btn primary" id="btnFdvTest">Transmit test speech</button>
+                  <button class="btn danger" id="btnFdvStop">Stop / TX off</button>
+                  <button class="btn ghost" id="btnFdvWav">Download last decoded WAV</button>
+                </div>
+              </div>
+              <div class="note-box" id="fdvHint">In internal loopback mode, <b>Transmit test speech</b> sends 5 s of speech through the FreeDV modem, decodes it and plays it on the selected output. Select a microphone as audio input to use live PTT.</div>
+            </div>
+            <div class="fdv-right">
+              <div class="stat-grid">
+                <div class="stat-card"><div class="stat-label">SYNC</div><div class="stat-value" id="fdvSync">NO SYNC</div></div>
+                <div class="stat-card"><div class="stat-label">SNR EST</div><div class="stat-value" id="fdvSnr">— dB</div></div>
+                <div class="stat-card"><div class="stat-label">MODE</div><div class="stat-value small" id="fdvModeName">FreeDV 1600</div></div>
+              </div>
+              <div class="level-block">
+                <div class="level-row"><span>RX speech</span><div class="level-bar"><div class="level-fill rx" id="fdvRxBar"></div></div></div>
+                <div class="level-row"><span>TX modem</span><div class="level-bar"><div class="level-fill tx" id="fdvTxBar"></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card feed-card">
+          <div class="panel-card-head"><span class="panel-title">VOICE LOG</span><span class="panel-sub">Codec2 / FreeDV events</span></div>
+          <div class="feed compact" id="fdvLog"></div>
+          <div class="note-box">FreeDV 1600, 700C, 700D and 800XA are implemented with the Codec2 FreeDV API. Speech samples are 8 kHz; modem audio is resampled to the 16 kHz SignalDeck DSP rate.</div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <div class="status-left">
+      <span class="status-item"><span class="led green"></span><span id="statusInput">Loopback</span></span>
+      <span class="status-item">OUT <b id="statusOutput">Default</b></span>
+      <span class="status-item">16 kHz DSP</span>
+    </div>
+    <div class="status-center" id="statusMsg">Ready</div>
+    <div class="status-right">
+      <span class="status-item"><span class="led" id="rigLed"></span>RIG <b id="statusRig">Off</b></span>
+      <span class="status-item">KISS <b id="statusKiss">8001</b></span>
+      <span class="status-item" id="statusDate">—</span>
+      <span class="status-item version">v1.3.0b</span>
+    </div>
+  </footer>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-backdrop" id="settingsModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h2 id="settingsTitle">Station, Rig &amp; Audio Settings</h2>
+      <button class="icon-btn" id="btnCloseSettings" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row three">
+        <div class="field"><label for="setCall">Callsign</label><input id="setCall" type="text" maxlength="12" value="MM3NR"></div>
+        <div class="field"><label for="setGrid">Grid square</label><input id="setGrid" type="text" maxlength="6" value="IO86"></div>
+        <div class="field"><label for="setDial">Dial (MHz)</label><input id="setDial" type="number" step="0.001" value="14.074"></div>
+      </div>
+      <div class="form-row two">
+        <div class="field"><label for="setInput">Audio input device</label><select id="setInput"></select></div>
+        <div class="field"><label for="setOutput">Audio output device</label><select id="setOutput"></select></div>
+      </div>
+      <div class="field"><label for="setNoise">Loopback noise <span id="setNoiseVal">0%</span></label>
+        <input id="setNoise" type="range" min="0" max="40" value="0"></div>
+      <div class="note-box">The internal loopback feeds transmitted modem audio straight into the receiver. This is ideal for testing every mode without a radio. For on-air use, select your radio interface as both input and output.</div>
+      <div class="settings-section">
+        <div class="settings-section-title">RIG CONTROL &amp; PTT</div>
+        <label class="check-line"><input type="checkbox" id="setRigEnabled"> Enable rigctld / Hamlib CAT control</label>
+        <div class="form-row three">
+          <div class="field"><label for="setRigHost">rigctld host</label><input id="setRigHost" type="text" value="127.0.0.1"></div>
+          <div class="field"><label for="setRigPort">Port</label><input id="setRigPort" type="number" value="4532" min="1" max="65535"></div>
+          <div class="field"><label>&nbsp;</label><button class="btn ghost" id="btnRigTest" type="button">Test connection</button></div>
+        </div>
+        <div class="form-row two">
+          <div class="field"><label for="setPttMode">PTT method</label>
+            <select id="setPttMode">
+              <option value="none">None (audio only / manual PTT)</option>
+              <option value="rigctld" selected>rigctld / CAT PTT</option>
+              <option value="serial_dtr">Serial DTR (DigiRig / SignaLink)</option>
+              <option value="serial_rts">Serial RTS</option>
+              <option value="cm108">CM108 HID (GPIO3)</option>
+            </select></div>
+          <div class="field"><label for="setPttPort">Serial port (DTR/RTS)</label><input id="setPttPort" type="text" value="COM3" placeholder="COM3"></div>
+        </div>
+        <div class="form-row two">
+          <div class="field"><label for="setPttTail">PTT tail (ms)</label><input id="setPttTail" type="number" value="150" min="0" max="2000" step="10"></div>
+          <div class="field"><label>Invert PTT</label><label class="switch-line"><input id="setPttInvert" type="checkbox"><span>Invert DTR / RTS / HID output</span></label></div>
+        </div>
+        <div class="form-row two">
+          <div class="field"><label for="setSplitOffset">Split offset (kHz, TX = RX + offset)</label><input id="setSplitOffset" type="number" value="0" step="0.5"></div>
+          <div class="field"><label for="setWatchdog">TX watchdog (seconds)</label><input id="setWatchdog" type="number" value="180" min="10" max="600"></div>
+        </div>
+        <div class="form-row two">
+          <div class="field"><label>Split operation</label><label class="switch-line"><input id="setRigSplit" type="checkbox"><span>Enable split RX/TX frequency</span></label></div>
+          <div class="field"><label>TX arming</label><label class="switch-line"><input type="checkbox" id="setRequireArm" checked><span>Require TX arming before transmitting</span></label></div>
+        </div>
+        <div class="note-box">Rig control uses Hamlib's rigctld TCP protocol (default 127.0.0.1:4532). Start rigctld with your radio model, e.g. <code>rigctld -m 3073 -r COM4 -s 38400</code>. TX is blocked if the selected PTT path is unavailable.</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn danger" id="btnQuitApp">Quit SignalDeck</button>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="btnCancelSettings">Cancel</button>
+        <button class="btn primary" id="btnSaveSettings">Save settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="voxModal" hidden>
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="voxTitle">
+    <div class="modal-head">
+      <h2 id="voxTitle">VOX Setup Guide</h2>
+      <button class="icon-btn" id="btnVoxClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <ol class="vox-steps">
+        <li><b>Arm TX</b> with the ARM TX button in the top bar.</li>
+        <li>Select your radio/interface as <b>Audio output</b> and connect it to the radio's data/mic input.</li>
+        <li>Click <b>Play test tone</b> below. The tone pulses 1 kHz on and off for 3 seconds.</li>
+        <li>On the radio, raise <b>VOX gain</b> until the transmitter keys reliably on every pulse, then reduce it slightly.</li>
+        <li>Set <b>VOX delay</b> (anti-vox/tail) long enough to cover gaps between tones, and enable anti-vox if speaker audio is keying the radio.</li>
+        <li>Run a loopback test in each mode before going on air, then test with low power into a dummy load.</li>
+      </ol>
+      <div class="note-box">The test tone is real transmit audio and is blocked when TX is not armed or when a configured rig/PTT path is unavailable.</div>
+      <div class="modal-actions">
+        <button class="btn primary" id="btnVoxTone">Play test tone</button>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="btnVoxClose2">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Audio, DSP and recorder modal -->
+<div class="modal-backdrop" id="audioModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="audioTitle">
+    <div class="modal-head">
+      <h2 id="audioTitle">Audio Engine, DSP &amp; Recorder</h2>
+      <button class="icon-btn" id="btnAudioClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-section" style="margin-top:0;padding-top:0;border-top:0">
+        <div class="settings-section-title">LEVELS &amp; CALIBRATION</div>
+        <div class="level-grid">
+          <div class="level-card">
+            <div class="level-head"><span>RX input</span><b id="amRxDb">—</b></div>
+            <div class="meter-bar"><div class="meter-fill" id="amRxBar"></div></div>
+            <small id="amRxPeak">peak —</small>
+          </div>
+          <div class="level-card">
+            <div class="level-head"><span>TX output</span><b id="amOutDb">—</b></div>
+            <div class="meter-bar"><div class="meter-fill out" id="amOutBar"></div></div>
+            <small id="amOutPeak">peak —</small>
+          </div>
+        </div>
+        <div class="form-row three">
+          <div class="field"><label for="setInGain">Input gain (dB)</label><input id="setInGain" type="number" value="0" min="-24" max="36" step="0.5"></div>
+          <div class="field"><label for="setOutGain">Output gain (dB)</label><input id="setOutGain" type="number" value="0" min="-24" max="12" step="0.5"></div>
+          <div class="field"><label for="setSmeterOff">S-meter offset (dB)</label><input id="setSmeterOff" type="number" value="0" min="-40" max="40" step="0.5"></div>
+        </div>
+        <div class="form-row three">
+          <div class="field"><label>RX AGC</label><label class="switch-line"><input id="setAgc" type="checkbox"><span>Enable RX AGC</span></label></div>
+          <div class="field"><label for="setAgcTarget">AGC target (dBFS)</label><input id="setAgcTarget" type="number" value="-18" min="-40" max="-3" step="0.5"></div>
+          <div class="field"><label for="setAgcMax">AGC max gain (dB)</label><input id="setAgcMax" type="number" value="24" min="0" max="48" step="1"></div>
+        </div>
+        <div class="form-row three">
+          <div class="field"><label>TX limiter</label><label class="switch-line"><input id="setLimiter" type="checkbox" checked><span>Limit output peaks</span></label></div>
+          <div class="field"><label for="setLimiterCeil">Limiter ceiling (dBFS)</label><input id="setLimiterCeil" type="number" value="-1" min="-12" max="0" step="0.5"></div>
+          <div class="field"><label>&nbsp;</label><button class="btn ghost" id="btnCalIn" type="button">Set input gain from live level</button></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn ghost small" id="btnCalTone" type="button">Play -18 dBFS / 1 kHz tone</button>
+          <button class="btn ghost small" id="btnCalReset" type="button">Reset calibration</button>
+          <span class="hint">Target input level -18 dBFS; the calibration tone is real TX audio and needs TX armed.</span>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">FILTERS &amp; NOISE REDUCTION</div>
+        <div class="form-row three">
+          <div class="field"><label>Bandpass</label><label class="switch-line"><input id="setBp" type="checkbox"><span>Enable bandpass</span></label></div>
+          <div class="field"><label for="setBpLow">Low cutoff (Hz)</label><input id="setBpLow" type="number" value="300" min="50" max="3500" step="10"></div>
+          <div class="field"><label for="setBpHigh">High cutoff (Hz)</label><input id="setBpHigh" type="number" value="2700" min="100" max="7500" step="10"></div>
+        </div>
+        <div class="form-row three">
+          <div class="field"><label>Manual notch</label><label class="switch-line"><input id="setNotch" type="checkbox"><span>Enable notch</span></label></div>
+          <div class="field"><label for="setNotchFreq">Notch frequency (Hz)</label><input id="setNotchFreq" type="number" value="1000" min="50" max="3500" step="10"></div>
+          <div class="field"><label for="setNotchQ">Notch Q</label><input id="setNotchQ" type="number" value="10" min="0.5" max="80" step="1"></div>
+        </div>
+        <div class="form-row three">
+          <div class="field"><label>Spectral noise reduction</label><label class="switch-line"><input id="setNr" type="checkbox"><span>Enable NR</span></label></div>
+          <div class="field"><label for="setNrStrength">NR strength (0–1)</label><input id="setNrStrength" type="number" value="0.5" min="0" max="1" step="0.05"></div>
+          <div class="field"><label>&nbsp;</label><button class="btn ghost" id="btnBpMode" type="button">Bandpass preset for mode</button></div>
+        </div>
+        <div class="note-box">Bandpass and notch are applied to receiver audio before decoding and the waterfall. Spectral NR is a 512-point overlap-add gate intended for RTTY, CW and PSK31; leave it off for FT8/FT4/WSPR weak-signal work.</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">RX RECORDER &amp; ROLLING BUFFER</div>
+        <div class="rec-status" id="recStatus">No recording · rolling buffer keeps the last 30 s</div>
+        <div class="btn-row">
+          <button class="btn primary small" id="btnRecStart" type="button">Start recording</button>
+          <button class="btn ghost small" id="btnRecStop" type="button">Stop</button>
+          <button class="btn ghost small" id="btnRecCapture" type="button">Capture last 30 s</button>
+          <button class="btn ghost small" id="btnRecDownload" type="button">Download WAV</button>
+          <button class="btn ghost small" id="btnRecDecode" type="button">Decode recording</button>
+          <button class="btn ghost small" id="btnRecClear" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">DUAL WATCH / SECOND RX SLICE</div>
+        <div class="form-row three">
+          <div class="field"><label>Dual watch</label><label class="switch-line"><input id="setDual" type="checkbox"><span>Monitor slice B</span></label></div>
+          <div class="field"><label for="setSliceBOffset">Slice B offset (Hz)</label><input id="setSliceBOffset" type="number" value="1000" min="50" max="3500" step="10"></div>
+          <div class="field"><label for="setSliceBWidth">Slice B width (Hz)</label><input id="setSliceBWidth" type="number" value="300" min="50" max="3000" step="10"></div>
+        </div>
+        <div class="form-row two">
+          <div class="field"><label for="setSliceBGain">Slice B monitor gain</label><input id="setSliceBGain" type="number" value="0.7" min="0" max="2" step="0.05"></div>
+          <div class="field"><label>Live slice levels</label><div class="slice-meters" id="sliceMeters">A — dBFS · B — dBFS</div></div>
+        </div>
+        <div class="note-box">Slice B is mixed down from the selected audio offset, filtered to its width and re-inserted at 700 Hz so two audio frequencies can be monitored at once. FT8/FT4/WSPR already decode the whole passband; slice B is for listening to a second CW/RTTY/PSK signal.</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">IQ / SDR INPUT &amp; AUDIO BACKEND</div>
+        <div class="form-row three">
+          <div class="field"><label>IQ input</label><label class="switch-line"><input id="setIq" type="checkbox"><span>Stereo I/Q capture</span></label></div>
+          <div class="field"><label for="setIqSide">Sideband</label><select id="setIqSide"><option value="0" selected>USB</option><option value="1">LSB</option></select></div>
+          <div class="field"><label for="setIqOffset">IQ offset (Hz)</label><input id="setIqOffset" type="number" value="1500" min="-4000" max="4000" step="50"></div>
+        </div>
+        <div class="form-row two">
+          <div class="field"><label for="setAudioBackend">Audio backend</label>
+            <select id="setAudioBackend">
+              <option value="0" selected>Auto — WASAPI shared (WinMM fallback)</option>
+              <option value="2">WASAPI exclusive (fallback to shared)</option>
+              <option value="3">WinMM legacy</option>
+            </select>
+          </div>
+          <div class="field"><label>Device status</label><div class="slice-meters" id="audioBackendInfo">—</div></div>
+        </div>
+        <div class="note-box">IQ mode reads a stereo capture device (left = I, right = Q) and demodulates with the selected sideband/offset; use it with a sound-card SDR or an I/Q tap. The waterfall doubles as the panadapter. Device lists refresh automatically when USB audio devices are plugged in or removed.</div>
+      </div>
+
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button class="btn ghost" id="btnAudioCancel">Close</button>
+        <button class="btn primary" id="btnAudioSave">Apply &amp; close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="/app.js"></script>
+</body>
+</html>
